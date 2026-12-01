@@ -20,6 +20,7 @@ import {
   formatMonthLabel,
   mealStatus,
   money,
+  summary,
   type Transaction,
 } from './model';
 import { exportCSV } from './reports';
@@ -72,7 +73,14 @@ export function Ledger({ mode }: { mode?: 'income' | 'expense' }) {
     });
 
   const accountMap = new Map(data.accounts.map((a) => [a.id, a.name]));
-  const totalValue = periodRows.reduce((s, t) => s + t.amount * (t.kind === 'refund' ? -1 : 1), 0);
+  const monthSummary = summary(data, month);
+  const totalValue =
+    mode === 'expense'
+      ? monthSummary.expenses
+      : periodRows.reduce((s, t) => s + t.amount, 0);
+  const refundTotal = periodRows
+    .filter((t) => t.kind === 'refund')
+    .reduce((s, t) => s + t.amount, 0);
   const parentTotal = periodRows
     .filter((t) => ['Father', 'Mother', 'Both parents'].includes(t.category))
     .reduce((s, t) => s + t.amount, 0);
@@ -174,6 +182,9 @@ export function Ledger({ mode }: { mode?: 'income' | 'expense' }) {
             <strong className={`kpi-amount ${mode === 'income' ? 'tone-green' : 'tone-red'}`}>
               {money(totalValue)}
             </strong>
+            {mode === 'expense' && refundTotal > 0 && (
+              <small className="text-muted">Refunds received: +{money(refundTotal)}</small>
+            )}
           </article>
           <article className="kpi-card">
             <span className="text-sm text-muted">

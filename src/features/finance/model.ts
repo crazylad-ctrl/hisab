@@ -244,15 +244,12 @@ export function summary(data: FinanceData, month: string, receivables = 0) {
     )
     .reduce((s, t) => s + t.amount, 0);
 
-  const grossExpenses = rows
-    .filter((t) => t.kind === 'expense' || t.kind === 'meal')
-    .reduce((s, t) => s + t.amount, 0);
-
   const refunds = rows
     .filter((t) => t.kind === 'refund')
     .reduce((s, t) => s + t.amount, 0);
 
-  const expenses = Math.max(0, grossExpenses - refunds);
+  const catTotals = categoryTotals(data, month);
+  const expenses = Object.values(catTotals).reduce((s, v) => s + v, 0);
 
   const balance = data.accounts.reduce(
     (s, a) => s + accountBalance(a.id, data),
@@ -276,6 +273,7 @@ export function summary(data: FinanceData, month: string, receivables = 0) {
     parentIncome,
     otherIncome: income - parentIncome,
     expenses,
+    refunds,
     balance,
     debt,
     debtThroughMonth,
@@ -306,6 +304,9 @@ export function categoryTotals(
       const cat = t.kind === 'meal' ? 'Food' : t.category;
       result[cat] = (result[cat] ?? 0) + t.amount * (t.kind === 'refund' ? -1 : 1);
     });
+  for (const cat of Object.keys(result)) {
+    result[cat] = Math.max(0, result[cat]);
+  }
   return result;
 }
 
