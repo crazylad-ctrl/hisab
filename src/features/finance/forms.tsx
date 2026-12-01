@@ -241,9 +241,11 @@ export function AuthModal() {
                 Forgot password?
               </button>
             )}
-            <button type="button" className="text-link" onClick={() => setMode('connect')}>
-              Supabase settings
-            </button>
+            {cfg?.source !== 'env' && (
+              <button type="button" className="text-link" onClick={() => setMode('connect')}>
+                Supabase settings
+              </button>
+            )}
           </div>
           <p className="auth-foot">
             <ShieldCheck size={14} /> Only you can read or edit your ledger.
