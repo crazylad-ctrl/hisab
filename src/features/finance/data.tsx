@@ -146,21 +146,32 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     }
 
     let mounted = true;
-    const syncSession = async () => {
-      const { data } = await sb.auth.getUser();
+    const syncSession = async (knownUser?: User | null) => {
+      let currentUser = knownUser;
+      if (currentUser === undefined) {
+        const { data: sessionData } = await sb.auth.getSession();
+        currentUser = sessionData.session?.user ?? null;
+      }
       if (!mounted) return;
-      setUser(data.user ?? null);
+      setUser(currentUser);
       setReady(true);
-      if (data.user) {
+      if (currentUser) {
         setDemo(false);
         setMonth(new Date().toISOString().slice(0, 7));
+        const fallbackName =
+          (currentUser.user_metadata?.full_name as string | undefined) ||
+          (currentUser.user_metadata?.name as string | undefined) ||
+          (currentUser.user_metadata?.display_name as string | undefined) ||
+          currentUser.email?.split('@')[0] ||
+          '';
+        setName((prev) => prev || fallbackName);
         const { data: profile } = await sb
           .from('profiles')
           .select('display_name, preferences')
-          .eq('id', data.user.id)
+          .eq('id', currentUser.id)
           .maybeSingle();
         if (mounted && profile) {
-          setName(profile.display_name || data.user.email?.split('@')[0] || '');
+          setName(profile.display_name || fallbackName);
           if (profile.preferences && typeof profile.preferences === 'object') {
             setPrefs({
               ...defaultPreferences,
@@ -176,16 +187,23 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = sb.auth.onAuthStateChange((event) => {
+    } = sb.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         setUser(null);
         setName('');
         setDemo(true);
         setMonth(DEMO_MONTH);
         qc.removeQueries({ queryKey: ['finance'] });
-      } else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
-        void syncSession();
-        void qc.invalidateQueries({ queryKey: ['finance'] });
+      } else if (
+        event === 'INITIAL_SESSION' ||
+        event === 'SIGNED_IN' ||
+        event === 'TOKEN_REFRESHED' ||
+        event === 'USER_UPDATED'
+      ) {
+        if (session?.user) {
+          void syncSession(session.user);
+          void qc.invalidateQueries({ queryKey: ['finance'] });
+        }
       }
     });
 
