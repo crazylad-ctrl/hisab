@@ -99,7 +99,7 @@ export const mealPresets: Array<{
 }> = [
   { title: 'Chiya & Biscuit', category: 'Breakfast', npr: 50, merchant: 'Hostel Canteen' },
   { title: 'Breakfast Set', category: 'Breakfast', npr: 90, merchant: 'Campus Canteen' },
-  { title: 'Dal Bhat', category: 'Lunch', npr: 150, merchant: 'Campus Mess' },
+  { title: 'Dal Bhat', category: 'Lunch', npr: 160, merchant: 'Campus Mess' },
   { title: 'Chicken Dal Bhat', category: 'Dinner', npr: 220, merchant: 'Campus Mess' },
   { title: 'Veg Dal Bhat', category: 'Dinner', npr: 170, merchant: 'Campus Mess' },
   { title: 'Buff / Veg Momo', category: 'Khaja', npr: 120, merchant: 'Gate Canteen' },
